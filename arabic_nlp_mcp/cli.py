@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 
+from .arabizi import prepare_arabizi_query, validate_query_rewrite
 from .diacritize import diacritize
 from .dialect import detect_dialect
 from .models import ResultModel
@@ -30,6 +31,13 @@ def _parser() -> argparse.ArgumentParser:
     sentiment = sub.add_parser("sentiment")
     sentiment.add_argument("text", nargs="?", help="text; reads stdin when omitted")
     sentiment.add_argument("--backend", choices=("auto", "transformer", "lexicon"), default="auto")
+    arabizi = sub.add_parser("arabizi")
+    arabizi.add_argument("text", nargs="?", help="text; reads stdin when omitted")
+    arabizi.add_argument("--protect", action="append", default=[])
+    rewrite = sub.add_parser("validate-rewrite")
+    rewrite.add_argument("original")
+    rewrite.add_argument("rewritten")
+    rewrite.add_argument("--protect", action="append", default=[])
     return parser
 
 
@@ -46,6 +54,16 @@ def main(argv: list[str] | None = None) -> int:
         for batch_result in prepare_batch(lines, profile=args.profile):
             print(json.dumps(batch_result.model_dump(), ensure_ascii=False))
         return 0
+    if args.command == "validate-rewrite":
+        rewrite_result = validate_query_rewrite(
+            args.original, args.rewritten, protected_terms=args.protect
+        )
+        print(
+            json.dumps(
+                rewrite_result.model_dump(), ensure_ascii=False, indent=2 if args.pretty else None
+            )
+        )
+        return 0
     text = args.text if args.text is not None else sys.stdin.read()
     result: ResultModel
     if args.command == "normalize":
@@ -56,6 +74,8 @@ def main(argv: list[str] | None = None) -> int:
         result = detect_dialect(text)
     elif args.command == "sentiment":
         result = analyze_sentiment(text, backend=args.backend)
+    elif args.command == "arabizi":
+        result = prepare_arabizi_query(text, protected_terms=args.protect)
     else:
         result = diacritize(text)
     print(json.dumps(result.model_dump(), ensure_ascii=False, indent=2 if args.pretty else None))

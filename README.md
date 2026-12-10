@@ -12,11 +12,13 @@ probabilities.
 |---|---|---|
 | `arabic_normalize` | Deterministic Unicode normalization | Options may be lossy; choose them for the downstream task |
 | `arabic_prepare_for_search` | Profiles, mixed-language tokens, audit trail, and stable fingerprint | Primary supported workflow; `search` and `aggressive` profiles are explicitly lossy |
+| `arabic_prepare_arabizi_query` | Detects Arabizi and returns one conservative Arabic candidate with token audit data | Preserves protected terms, doses, units, and identifiers; requires retrieval validation |
+| `arabic_validate_query_rewrite` | Checks an external rewrite against protected spans | Validation only; it does not translate or judge answerability |
 | `arabic_detect_dialect` | Weighted token/phrase evidence for Gulf, Egyptian, Levantine, and MSA | Heuristic; returns `unknown` or `mixed` when evidence is absent/ambiguous |
 | `arabic_sentiment` | Explicit `auto`, `transformer`, or `lexicon` backend | Lexicon scores are not calibrated; transformer support is optional |
 | `arabic_diacritize` | Lexical dictionary lookup with coverage report | Does not infer contextual grammar or case endings |
 
-The default MCP server exposes only the two stable preprocessing tools. The
+The default MCP server exposes the four stable preprocessing and rewrite-safety tools. The
 three linguistic tools are available through the deliberately named
 `arabic-nlp-mcp-experimental` entry point, so clients cannot mistake them for
 validated classifiers. All tools reject inputs over 20,000 characters and are annotated read-only,
@@ -59,10 +61,13 @@ Functions return Pydantic models. Serialize with `model_dump()` when a plain
 dictionary is needed.
 
 ```python
+from arabic_nlp_mcp.arabizi import prepare_arabizi_query, validate_query_rewrite
 from arabic_nlp_mcp.dialect import detect_dialect
 from arabic_nlp_mcp.search import prepare_for_search
 from arabic_nlp_mcp.sentiment import analyze_sentiment
 
+prepare_arabizi_query("3ndi metformin 500 mg", protected_terms=["metformin"]).model_dump()
+validate_query_rewrite("3ndi metformin 500 mg", "I take metformin 500 mg", protected_terms=["metformin"]).model_dump()
 prepare_for_search("إِنَّ  AI رقم ١٢٣").model_dump()
 detect_dialect("وين").model_dump()  # predicted: mixed
 analyze_sentiment("مش حلو", backend="lexicon").model_dump()
@@ -89,6 +94,8 @@ For streaming files without loading the corpus into memory:
 
 ```bash
 arabic-nlp search --jsonl < input.txt > prepared.jsonl
+arabic-nlp arabizi "3ndi metformin 500 mg" --protect metformin
+arabic-nlp validate-rewrite "3ndi metformin 500 mg" "I take metformin 500 mg" --protect metformin
 ```
 
 ## Verification
@@ -117,7 +124,7 @@ versioned external dataset and reproducible evaluation are added.
 
 Do not use these heuristic outputs alone for high-stakes decisions.
 
-`arabic_prepare_for_search` and `arabic_normalize` are the stable core.
+`arabic_prepare_for_search`, `arabic_normalize`, and the two Arabizi/rewrite-safety tools are the stable core.
 Dialect, sentiment, and lexical diacritization are labeled experimental until
 versioned external evaluations justify stronger guarantees.
 

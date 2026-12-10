@@ -22,6 +22,8 @@ def test_real_stdio_handshake_listing_and_structured_call():
             assert {tool.name for tool in listing.tools} == {
                 "arabic_normalize",
                 "arabic_prepare_for_search",
+                "arabic_prepare_arabizi_query",
+                "arabic_validate_query_rewrite",
             }
             result = await session.call_tool("arabic_prepare_for_search", {"text": "إِنَّ AI رقم ١٢"})
             assert result.is_error is False

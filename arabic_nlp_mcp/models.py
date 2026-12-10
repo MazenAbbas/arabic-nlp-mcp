@@ -73,4 +73,44 @@ class DiacritizeResult(ResultModel):
     words_total: int = Field(ge=0)
     word_report: list[WordReport]
     method: Literal["lexical-dictionary-v2"] = "lexical-dictionary-v2"
+
+    warnings: list[str] = Field(default_factory=list)
+ProtectedKind = Literal["protected_term", "number_unit", "medical_identifier"]
+ArabiziTokenStatus = Literal["converted", "protected", "unchanged"]
+
+
+class ProtectedSpan(ResultModel):
+    text: str
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    kind: ProtectedKind
+
+
+class ArabiziToken(ResultModel):
+    original: str
+    converted: str
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    status: ArabiziTokenStatus
+
+
+class ArabiziPreparationResult(ResultModel):
+    original: str
+    detected: bool
+    arabic_candidate: str | None
+    tokens: list[ArabiziToken]
+    protected_spans: list[ProtectedSpan]
+    coverage: float = Field(ge=0, le=1)
+    changed: bool
+    method: Literal["deterministic-arabizi-v1"] = "deterministic-arabizi-v1"
+    warnings: list[str] = Field(default_factory=list)
+
+
+class RewriteValidationResult(ResultModel):
+    original: str
+    rewritten: str
+    valid: bool
+    protected_spans: list[ProtectedSpan]
+    missing_protected: list[str]
+    method: Literal["protected-rewrite-validation-v1"] = "protected-rewrite-validation-v1"
     warnings: list[str] = Field(default_factory=list)

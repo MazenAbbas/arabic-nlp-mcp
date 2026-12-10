@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added deterministic Arabizi detection and conservative Arabic candidate generation.
+- Added protected clinical spans for caller terms, doses, units, and medical identifiers.
+- Added rewrite validation plus stable MCP and CLI interfaces for both operations.
+
 ## 0.4.0rc1 - 2026-09-15
 
 - Added a production-focused search/RAG/deduplication preparation pipeline.

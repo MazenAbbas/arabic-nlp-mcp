@@ -9,6 +9,10 @@ from typing import Annotated
 from pydantic import Field
 
 MAX_TEXT_LENGTH = 20_000
+MAX_PROTECTED_TERMS = 64
+MAX_PROTECTED_TERM_LENGTH = 256
+BoundedProtectedTerm = Annotated[str, Field(max_length=MAX_PROTECTED_TERM_LENGTH)]
+BoundedProtectedTerms = Annotated[list[BoundedProtectedTerm], Field(max_length=MAX_PROTECTED_TERMS)]
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT_LENGTH)]
 ARABIC_LETTER_RE = re.compile(r"[\u0621-\u063A\u0641-\u064A]")
 ARABIC_TOKEN_RE = re.compile(r"[\u0621-\u063A\u0641-\u064A\u064B-\u065F\u0670\u0671-\u06D3]+")

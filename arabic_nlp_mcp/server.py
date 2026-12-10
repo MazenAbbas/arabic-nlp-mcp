@@ -5,13 +5,16 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
-from .common import BoundedText
+from .arabizi import prepare_arabizi_query, validate_query_rewrite
+from .common import BoundedProtectedTerms, BoundedText
 from .diacritize import diacritize
 from .dialect import detect_dialect
 from .models import (
+    ArabiziPreparationResult,
     DiacritizeResult,
     DialectResult,
     NormalizeResult,
+    RewriteValidationResult,
     SearchPreparationResult,
     SentimentResult,
 )
@@ -61,6 +64,22 @@ def arabic_prepare_for_search(
     return prepare_for_search(text, profile=profile)
 
 
+def arabic_prepare_arabizi_query(
+    text: BoundedText, protected_terms: BoundedProtectedTerms | None = None
+) -> ArabiziPreparationResult:
+    """Prepare an auditable Arabic candidate while preserving clinical content."""
+    return prepare_arabizi_query(text, protected_terms=protected_terms)
+
+
+def arabic_validate_query_rewrite(
+    original: BoundedText,
+    rewritten: BoundedText,
+    protected_terms: BoundedProtectedTerms | None = None,
+) -> RewriteValidationResult:
+    """Validate that a proposed query rewrite preserves protected clinical spans."""
+    return validate_query_rewrite(original, rewritten, protected_terms=protected_terms)
+
+
 def arabic_detect_dialect(text: BoundedText) -> DialectResult:
     """Experimental weighted marker evidence; not a calibrated classifier."""
     return detect_dialect(text)
@@ -88,6 +107,8 @@ def _build_server(*, include_experimental: bool) -> MCPServer:
     )
     server.tool(annotations=READ_ONLY)(arabic_normalize)
     server.tool(annotations=READ_ONLY)(arabic_prepare_for_search)
+    server.tool(annotations=READ_ONLY)(arabic_prepare_arabizi_query)
+    server.tool(annotations=READ_ONLY)(arabic_validate_query_rewrite)
     if include_experimental:
         server.tool(annotations=READ_ONLY)(arabic_detect_dialect)
         server.tool(annotations=READ_ONLY)(arabic_sentiment)
